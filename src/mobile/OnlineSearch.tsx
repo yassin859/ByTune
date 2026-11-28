@@ -3,7 +3,7 @@ import { Search, Play, Pause } from "lucide-react";
 
 type Track = { id: string; title: string; user?: { name?: string }; artwork?: { "150x150"?: string; "480x480"?: string }; duration?: number };
 const APP_NAME = "ByTune";
-const API = "https://api.audius.co";
+const APIS = ["https://api.audius.co", "https://discoveryprovider.audius.co"];
 
 export function OnlineSearch() {
   const audio = useRef<HTMLAudioElement>(null);
@@ -19,9 +19,17 @@ export function OnlineSearch() {
     if (!query.trim()) return;
     setBusy(true); setError(""); setResults([]);
     try {
-      const response = await fetch(`${API}/v1/tracks/search?query=${encodeURIComponent(query.trim())}&limit=25&app_name=${APP_NAME}`);
-      if (!response.ok) throw new Error("Search request failed.");
-      const json = await response.json();
+      let json: any = null;
+      let lastError: unknown;
+      for (const host of APIS) {
+        try {
+          const response = await fetch(host + "/v1/tracks/search?query=" + encodeURIComponent(query.trim()) + "&limit=25&app_name=" + APP_NAME);
+          if (!response.ok) throw new Error("Search returned HTTP " + response.status);
+          json = await response.json();
+          if (Array.isArray(json.data)) break;
+        } catch (err) { lastError = err; }
+      }
+      if (!json?.data) throw lastError ?? new Error("Search providers unavailable.");
       setResults(json.data ?? []);
       if (!json.data?.length) setError("No tracks found.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not search. Check your connection."); }
@@ -31,9 +39,24 @@ export function OnlineSearch() {
   const play = async (track: Track) => {
     const el = audio.current;
     if (!el) return;
-    setCurrent(track); setError("");
-    el.src = `${API}/v1/tracks/${track.id}/stream?app_name=${APP_NAME}`;
-    try { await el.play(); } catch { setError("This stream couldn't be played."); }
+    setCurrent(track); setError(""); setPlaying(false);
+    el.pause(); el.removeAttribute("src"); el.load();
+    for (const host of APIS) {
+      const streamUrl = host + "/v1/tracks/" + encodeURIComponent(track.id) + "/stream?app_name=" + APP_NAME;
+      try {
+        el.src = streamUrl; el.load();
+        await new Promise<void>((resolve, reject) => {
+          const timeout = window.setTimeout(() => reject(new Error("Timed out loading stream")), 12000);
+          const cleanup = () => { window.clearTimeout(timeout); el.removeEventListener("canplay", ready); el.removeEventListener("error", failed); };
+          const ready = () => { cleanup(); resolve(); };
+          const failed = () => { cleanup(); reject(new Error("Stream endpoint failed")); };
+          el.addEventListener("canplay", ready, { once: true });
+          el.addEventListener("error", failed, { once: true });
+        });
+        await el.play(); return;
+      } catch { el.pause(); }
+    }
+    setError("Audius could not play this track from either stream provider. Try another track or check your connection.");
   };
 
   const fmt = (s?: number) => s ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}` : "";
@@ -51,7 +74,7 @@ export function OnlineSearch() {
       {current?.id===track.id && playing ? <Pause size={18}/> : <Play size={18}/>}
     </button>)}</div>
     {current && <footer className="phone-player"><b>{current.title}</b><small>{current.user?.name}</small><button className="phone-icon phone-play" onClick={()=>audio.current?.paused ? audio.current?.play() : audio.current?.pause()}>{playing?<Pause/>:<Play/>}</button></footer>}
-    <audio ref={audio} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setError("Stream unavailable. Try another track.")}/>
+    <audio ref={audio} preload="none" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setPlaying(false)}/>
     <small className="phone-online-attribution">Music streams provided by Audius.</small>
   </section>;
 }
