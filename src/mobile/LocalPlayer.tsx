@@ -69,7 +69,8 @@ export function LocalPlayer() {
   return (
     <div className="phone-shell">
       <nav className="phone-music-tabs"><button aria-current={tab === "local" ? "page" : undefined} onClick={() => setTab("local")}>My music</button><button aria-current={tab === "online" ? "page" : undefined} onClick={() => setTab("online")}>Online search</button></nav>
-      {tab === "local" && <header className="phone-top phone-library-top">
+      {tab === "local" ? <>
+      <header className="phone-top phone-library-top">
         <label className="phone-add">
           Add songs
           <input
@@ -92,7 +93,7 @@ export function LocalPlayer() {
         />
       </header>
 
-      {tab === "local" ? <><main className="phone-list">
+      <main className="phone-list">
         {songs.length === 0 && <p>Tap “Add songs” and choose music files on your phone.</p>}
         {songs.length > 0 && shown.length === 0 && <p>No songs match “{query}”.</p>}
         {shown.map((s) => (
@@ -146,6 +147,7 @@ export function LocalPlayer() {
         onEnded={() => step(1)}
         onError={() => setError("This file can't be played.")}
       />
+      </> : <OnlineSearch />}
     </div>
   );
 }
