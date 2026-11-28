@@ -92,7 +92,7 @@ export function LocalPlayer() {
         />
       </header>
 
-      <main className="phone-list">
+      {tab === "local" ? <><main className="phone-list">
         {songs.length === 0 && <p>Tap “Add songs” and choose music files on your phone.</p>}
         {songs.length > 0 && shown.length === 0 && <p>No songs match “{query}”.</p>}
         {shown.map((s) => (
