@@ -17,6 +17,13 @@ search, streaming, downloads, lyrics, accounts and saved library.
 The pages themselves (Home, Search, Library, Settings and so on) are still the desktop
 ones with less padding. Expect overflow and hover-only controls.
 
+## What the APK does today
+
+The phone build (`VITE_TARGET=mobile`) shows `src/mobile/LocalPlayer.tsx`: pick audio files,
+search them by file name, play, pause, seek and skip. The picked list is not saved between
+launches, and background or screen-off playback is untested. Online search and streaming
+are not built.
+
 ## Build the APK
 
 Needs Node, Android Studio and the Android SDK. Check the Capacitor docs for the

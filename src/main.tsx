@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { PipApp } from "./pip/PipApp";
+import { LocalPlayer } from "./mobile/LocalPlayer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { endIntro } from "./intro";
 import { initializeVisualActivity } from "./lib/visualActivity";
@@ -21,7 +22,12 @@ endIntro();
 const isPipWindow = new URLSearchParams(window.location.search).get("window") === "pip";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  isPipWindow ? (
+  // The phone build has no desktop backend: it plays the phone's own files.
+  import.meta.env.VITE_TARGET === "mobile" ? (
+    <ErrorBoundary>
+      <LocalPlayer />
+    </ErrorBoundary>
+  ) : isPipWindow ? (
     <ErrorBoundary>
       <PipApp />
     </ErrorBoundary>
