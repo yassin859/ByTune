@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import "./phone.css";
+import { OnlineSearch } from "./OnlineSearch";
 
 interface Song {
   key: string;
@@ -21,6 +22,7 @@ export function LocalPlayer() {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"local" | "online">("local");
 
   // The launch intro (src/intro.ts) waits for this.
   useEffect(() => {
@@ -66,7 +68,8 @@ export function LocalPlayer() {
 
   return (
     <div className="phone-shell">
-      <header className="phone-top phone-library-top">
+      <nav className="phone-music-tabs"><button aria-current={tab === "local" ? "page" : undefined} onClick={() => setTab("local")}>My music</button><button aria-current={tab === "online" ? "page" : undefined} onClick={() => setTab("online")}>Online search</button></nav>
+      {tab === "local" && <header className="phone-top phone-library-top">
         <label className="phone-add">
           Add songs
           <input
