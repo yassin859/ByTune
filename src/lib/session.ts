@@ -55,7 +55,11 @@ export function shownName(s: Pick<SessionInfo, "mode" | "username" | "displayNam
 
 /** Subscribe once (App mount) so auth changes anywhere re-render the gate. */
 export function watchSession(): () => void {
-  if (!hasBridge()) return () => undefined;
+  if (!hasBridge()) {
+    // The phone build has no desktop backend yet: enter as a guest so the screens can be worked on.
+    if (import.meta.env.VITE_TARGET === "mobile") useSession.setState({ mode: "guest", loaded: true });
+    return () => undefined;
+  }
   const off = window.bytune!.onAuthChanged(() => void useSession.getState().refresh());
   void useSession.getState().refresh();
   return off;

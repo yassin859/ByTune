@@ -38,6 +38,8 @@ import { usePlayer } from "./stores/player";
 import { useLibrary } from "./stores/library";
 import { useSettings } from "./stores/settings";
 import { useUI } from "./stores/ui";
+import { PhoneShell } from "./mobile/PhoneShell";
+import { useIsPhone } from "./mobile/useIsPhone";
 import { AlbumView } from "./views/AlbumView";
 import { ArtistView } from "./views/ArtistView";
 import { DownloadsView } from "./views/DownloadsView";
@@ -320,6 +322,7 @@ export default function App() {
   const viewScrollRef = useRef<HTMLDivElement | null>(null);
   const session = useSession();
   const panelDrop = usePanelDrop();
+  const isPhone = useIsPhone();
 
   // Back/forward land the user at the scroll they left the view at. Runs as a
   // layout effect so the offset applies before the first paint of the restored
@@ -437,6 +440,31 @@ export default function App() {
   if (session.mode === "guest" && session.freshInstall) return <Onboarding initial="resume" />;
   // A fresh Google user must choose their username before entering.
   if (session.mode === "account" && session.needsUsername) return <Onboarding initial="pickusername" />;
+
+  if (isPhone) {
+    return (
+      <>
+        <PhoneShell>
+          {lyricsCenter ? (
+            <LyricsCenter />
+          ) : (
+            <div ref={viewScrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative" id="view-scroll">
+              <div key={`${viewReloadNonce}:${viewName}`} className="view-page">
+                <ErrorBoundary>
+                  <CurrentView />
+                </ErrorBoundary>
+              </div>
+            </div>
+          )}
+        </PhoneShell>
+        <Dialog />
+        <ImageCropDialog />
+        <PlaylistPicker />
+        <ContextMenu />
+        <Toasts />
+      </>
+    );
+  }
 
   return (
     <div
